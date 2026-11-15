@@ -3,6 +3,20 @@ if (!process.env.UV_THREADPOOL_SIZE) {
   process.env.UV_THREADPOOL_SIZE = "4";
 }
 
+// libsignal mencetak seluruh objek sesi (termasuk privKey/rootKey/chainKey) lewat console.info/log
+// saat sesi ditutup/dibuka. Buang agar kunci tidak bocor ke log hosting.
+const SIGNAL_SESSION_LOG = /^(Closing|Opening|Removing old closed|Migrating) session/;
+for (const method of ["log", "info", "warn"]) {
+  const original = console[method].bind(console);
+  console[method] = (...args) => {
+    if (typeof args[0] === "string" && SIGNAL_SESSION_LOG.test(args[0])) {
+      original(`[SIGNAL] ${args[0].replace(/:\s*$/, "")} (detail disembunyikan)`);
+      return;
+    }
+    original(...args);
+  };
+}
+
 const http = require("http");
 const path = require("path");
 const {
