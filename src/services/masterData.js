@@ -5,7 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const DEFAULT_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_TTL_MS = 30 * 1000;
 const DEFAULT_TIMEOUT_MS = 5000;
 const DEFAULT_CACHE_DIR = path.join(__dirname, "..", "data", "cache");
 const TAB_NAME = /^[a-z0-9_]+$/i;

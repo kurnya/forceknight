@@ -45,11 +45,11 @@ test("berhasil: mengembalikan data dan menulis salinan disk", async () => {
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(cacheDir, "buff.json"), "utf8")), ROWS);
 });
 
-test("cache segar: tidak fetch lagi dalam 5 menit", async () => {
+test("cache segar: tidak fetch lagi dalam 30 detik", async () => {
   const f = fakeFetch(responOk(ROWS));
   const { md, t } = buat({ fetchImpl: f });
   await md.getTab("buff");
-  t.now += 4 * 60 * 1000;
+  t.now += 20 * 1000;
   await md.getTab("buff");
   assert.equal(f.calls.length, 1);
 });
@@ -59,7 +59,7 @@ test("cache kedaluwarsa: fetch ulang dan memakai data baru", async () => {
   const f = fakeFetch(responOk(ROWS), responOk(baru));
   const { md, t } = buat({ fetchImpl: f });
   await md.getTab("buff");
-  t.now += 5 * 60 * 1000 + 1;
+  t.now += 30 * 1000 + 1;
   assert.deepEqual(await md.getTab("buff"), baru);
   assert.equal(f.calls.length, 2);
 });
