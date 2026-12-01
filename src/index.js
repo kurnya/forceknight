@@ -23,7 +23,7 @@ const {
   default: makeWASocket,
   DisconnectReason,
   Browsers,
-  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState
 } = require("@whiskeysockets/baileys");
 const P = require("pino");
@@ -97,18 +97,20 @@ const SLOW_RECONNECT_CODES = new Set([
 
 // ─── Cache versi WA ───────────────────────────────────────────────────────────
 // Fetch sekali saja saat startup — tidak perlu ulang setiap reconnect
-// Reconnect yang sering terjadi karena fetchLatestBaileysVersion() lambat bisa dihindari
+// Versi diambil langsung dari WhatsApp Web (sw.js), BUKAN dari file GitHub Baileys
+// (fetchLatestBaileysVersion) yang bisa usang dan memicu error 405 saat connect.
 let cachedWAVersion = null;
 
 async function getWAVersion() {
   if (cachedWAVersion) return cachedWAVersion;
   try {
-    const result = await fetchLatestBaileysVersion();
+    const result = await fetchLatestWaWebVersion();
+    if (result.error) throw new Error(result.error.message || "client_revision tidak ditemukan");
     cachedWAVersion = result.version;
     console.log(`[VERSION] WA version: ${cachedWAVersion.join(".")}`);
   } catch (err) {
     console.warn("[VERSION] Gagal fetch versi WA, pakai fallback:", err.message);
-    cachedWAVersion = [2, 3000, 1023697848];
+    cachedWAVersion = [2, 3000, 1056658690];
   }
   return cachedWAVersion;
 }
