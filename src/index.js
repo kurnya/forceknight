@@ -70,6 +70,7 @@ let activeSocket = null;
 let reconnectAttempts = 0;
 let latestQrPng = null;
 let latestQrVersion = 0;
+const detectedIncomingGroupIds = new Set();
 
 function getQrBrowserUrl() {
   const configuredUrl = process.env.QR_BROWSER_URL || process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
@@ -369,6 +370,12 @@ async function startBot() {
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
       // Cache semua pesan untuk retry decrypt
       for (const msg of messages) {
+        const remoteJid = msg.key?.remoteJid;
+        if (typeof remoteJid === "string" && remoteJid.endsWith("@g.us") && !detectedIncomingGroupIds.has(remoteJid)) {
+          detectedIncomingGroupIds.add(remoteJid);
+          console.log(`[GROUP EVENT] type=${type} jid=${remoteJid}`);
+        }
+
         if (msg.key?.id && msg.message) {
           if (msgCache.size >= MSG_CACHE_LIMIT) {
             msgCache.delete(msgCache.keys().next().value);
