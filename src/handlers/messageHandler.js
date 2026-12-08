@@ -20,6 +20,7 @@ for (const command of registeredCommands) {
 // Dibuat sekali saat load — bukan di setiap pesan
 const globallyEnabledCommands = new Set(settings.enabledCommands);
 const alwaysAllowedCommands = new Set([help.name, menu.name]);
+const detectedGroupIds = new Set();
 
 // Cache LID bot — diisi dari berbagai sumber, manapun yang lebih dulu tersedia
 let cachedBotLid = null;
@@ -135,8 +136,11 @@ async function handleMessage(sock, message) {
       return;
     }
 
-    // Tidak log setiap pesan grup — di grup ramai ini membebani I/O.
-    // Log cukup saat command benar-benar dijalankan (lihat [COMMAND] di bawah).
+    if (!detectedGroupIds.has(remoteJid)) {
+      detectedGroupIds.add(remoteJid);
+      console.log(`[GROUP DETECTED] ${remoteJid}`);
+    }
+
     if (!isAllowedGroup(remoteJid)) {
       return;
     }
