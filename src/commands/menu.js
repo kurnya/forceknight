@@ -30,6 +30,11 @@ const commandMenuItems = [
     description: "Buat stiker dari gambar."
   },
   {
+    name: "stikervideo",
+    usage: (prefix) => `${prefix}stikervideo`,
+    description: "Buat stiker animasi dengan audio dari video."
+  },
+  {
     name: "gambar",
     usage: (prefix) => `${prefix}gambar`,
     description: "Ubah stiker jadi gambar PNG."
