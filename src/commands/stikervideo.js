@@ -4,10 +4,21 @@ const path = require("path");
 const { randomUUID } = require("crypto");
 const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 const P = require("pino");
+const ffmpegPath = require("ffmpeg-static");
+const ffprobePath = require("ffprobe-static").path;
 
 const settings = require("../config/settings");
 const { getMediaSourceMessage } = require("../utils/messageParser");
 const { runMediaJob, takeUserMediaSlot } = require("../utils/mediaQueue");
+
+// wa-sound-sticker memanggil "ffmpeg" dan "ffprobe" dari PATH. Tambahkan
+// binary portable dari npm agar server tidak perlu instalasi sistem terpisah.
+const bundledBinaryDirs = [ffmpegPath, ffprobePath]
+  .filter(Boolean)
+  .map((binaryPath) => path.dirname(binaryPath));
+process.env.PATH = [...new Set([...bundledBinaryDirs, process.env.PATH || ""])]
+  .filter(Boolean)
+  .join(path.delimiter);
 
 async function withTempVideo(videoBuffer, callback) {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "fuuka-sound-sticker-"));
@@ -41,7 +52,7 @@ async function sendSoundSticker({ sock, message, videoBuffer }) {
 
 module.exports = {
   name: "stikervideo",
-  aliases: ["soundsticker", "stikeraudio"],
+  aliases: ["stikervid", "stickervid", "soundsticker", "stikeraudio"],
   description: "Buat stiker animasi dari video dengan audio.",
   execute: async ({ sock, message }) => {
     const mediaSource = getMediaSourceMessage(message);

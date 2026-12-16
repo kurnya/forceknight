@@ -31,7 +31,7 @@ const commandMenuItems = [
   },
   {
     name: "stikervideo",
-    usage: (prefix) => `${prefix}stikervideo`,
+    usage: (prefix) => `${prefix}stikervid`,
     description: "Buat stiker animasi dengan audio dari video."
   },
   {
