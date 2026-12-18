@@ -2,6 +2,7 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { randomUUID } = require("crypto");
+const { execFileSync } = require("child_process");
 const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 const P = require("pino");
 const ffmpegPath = require("ffmpeg-static");
@@ -23,10 +24,33 @@ process.env.PATH = [...new Set([...bundledBinaryDirs, process.env.PATH || ""])]
 async function withTempVideo(videoBuffer, callback) {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "fuuka-sound-sticker-"));
   const videoPath = path.join(tempDir, `${randomUUID()}.mp4`);
+  const normalizedVideoPath = path.join(tempDir, `${randomUUID()}-normalized.mp4`);
 
   try {
     await fs.writeFile(videoPath, videoBuffer);
-    return await callback(videoPath);
+
+    // Beberapa video WhatsApp memakai HE-AAC dengan timestamp awal negatif/
+    // pecahan sample. Jika langsung diubah ke Opus, player WhatsApp dapat
+    // menampilkan stiker tetapi menolak memutar audionya. Normalisasi ini
+    // menggeser audio ke PTS 0 dan menyamakan formatnya sebelum transcoding.
+    execFileSync(ffmpegPath, [
+      "-y",
+      "-hide_banner",
+      "-loglevel", "error",
+      "-i", videoPath,
+      "-map", "0:v:0",
+      "-map", "0:a:0",
+      "-c:v", "copy",
+      "-af", "aresample=48000:first_pts=0",
+      "-ar", "48000",
+      "-ac", "1",
+      "-c:a", "aac",
+      "-b:a", "96k",
+      "-avoid_negative_ts", "make_zero",
+      normalizedVideoPath
+    ], { timeout: 60_000, stdio: "pipe" });
+
+    return await callback(normalizedVideoPath);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
   }
