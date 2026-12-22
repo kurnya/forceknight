@@ -58,6 +58,8 @@ const settings = {
   mediaMaxBytes: Math.floor(parsePositiveNumber(process.env.MEDIA_MAX_BYTES, 15 * 1024 * 1024)),
   // Durasi maksimum sound sticker. Audio dan animasi dipotong pada batas ini.
   soundStickerMaxDurationSec: Math.floor(parsePositiveNumber(process.env.SOUND_STICKER_MAX_DURATION_SEC, 10)),
+  // Durasi maksimum stiker animasi biasa dari video/GIF.
+  stickerMaxDurationSec: Math.floor(parsePositiveNumber(process.env.STICKER_MAX_DURATION_SEC, 10)),
   // Jeda minimal antar command media (stiker/gambar) per pengirim
   mediaUserCooldownMs: parsePositiveNumber(process.env.MEDIA_USER_COOLDOWN_MS, 10000),
   sharpConcurrency: Math.floor(parsePositiveNumber(process.env.SHARP_CONCURRENCY, 1))

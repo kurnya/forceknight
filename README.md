@@ -9,7 +9,7 @@ Bot WhatsApp berbasis Node.js dan Baileys dengan struktur modular, whitelist gru
 - Mengabaikan chat pribadi
 - Mengabaikan grup di luar whitelist
 - Parsing command otomatis
-- Mendukung pembuatan stiker dari gambar
+- Mendukung pembuatan stiker dari gambar, video, dan GIF
 - Mendukung konversi stiker menjadi gambar PNG
 - Logging koneksi, QR, pesan masuk, dan grup tidak diizinkan
 - Autentikasi multi file di folder `auth/`
@@ -173,7 +173,8 @@ ALLOWED_GROUPS=120363412345678901@g.us,120363400000000000@g.us
 - `!ping` membalas `Pong 🏓`
 - `!menu` menampilkan menu bot
 - `!help` menampilkan bantuan penggunaan
-- `!stiker` mengubah gambar menjadi stiker
+- `!stiker` atau `!sticker` mengubah gambar menjadi stiker; video/GIF menjadi stiker gerak tanpa audio
+- `!stikervid` mengubah video menjadi sound sticker dengan audio
 - `!gambar` mengubah stiker menjadi gambar PNG
 - `!fuuka` membalas `moshi moshi fuuka desu`
 - `!info` mencari item lokal berdasarkan stat/kategori

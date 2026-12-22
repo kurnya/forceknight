@@ -1,6 +1,12 @@
 const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 const P = require("pino");
 const sharp = require("sharp");
+const fs = require("fs/promises");
+const os = require("os");
+const path = require("path");
+const { randomUUID } = require("crypto");
+const { execFileSync } = require("child_process");
+const ffmpegPath = require("ffmpeg-static");
 
 const settings = require("../config/settings");
 const { getMediaSourceMessage } = require("../utils/messageParser");
@@ -40,16 +46,46 @@ async function convertImageToSticker(imageBuffer) {
     .toBuffer();
 }
 
+async function convertVideoToSticker(videoBuffer) {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "fuuka-sticker-"));
+  const videoPath = path.join(tempDir, `${randomUUID()}-input`);
+  const stickerPath = path.join(tempDir, `${randomUUID()}.webp`);
+
+  try {
+    await fs.writeFile(videoPath, videoBuffer);
+
+    execFileSync(ffmpegPath, [
+      "-y",
+      "-hide_banner",
+      "-loglevel", "error",
+      "-i", videoPath,
+      "-t", String(settings.stickerMaxDurationSec),
+      "-an",
+      "-vf", "fps=15,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
+      "-c:v", "libwebp",
+      "-lossless", "0",
+      "-compression_level", "6",
+      "-q:v", "70",
+      "-loop", "0",
+      stickerPath
+    ], { timeout: 60_000, stdio: "pipe" });
+
+    return await fs.readFile(stickerPath);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 module.exports = {
   name: "stiker",
   aliases: ["sticker"],
-  description: "Mengubah gambar menjadi stiker WhatsApp.",
+  description: "Mengubah gambar atau video menjadi stiker WhatsApp tanpa audio.",
   execute: async ({ sock, message }) => {
     const mediaSource = getMediaSourceMessage(message);
 
     if (!mediaSource) {
       await sock.sendMessage(message.key.remoteJid, {
-        text: "Reply gambar dengan !stiker, atau kirim gambar dengan caption !stiker. Untuk PNG transparan, kirim sebagai dokumen agar latarnya tetap transparan."
+        text: "Reply gambar/video dengan !stiker, atau kirim media dengan caption !stiker. Video/GIF akan menjadi stiker gerak tanpa audio. Untuk PNG transparan, kirim sebagai dokumen agar latarnya tetap transparan."
       });
       return;
     }
@@ -63,18 +99,6 @@ module.exports = {
         {
           quoted: message
         }
-      );
-      return;
-    }
-
-    // Stiker video dimatikan — konversi video terlalu berat untuk server
-    if (mediaSource.type === "video") {
-      await sock.sendMessage(
-        message.key.remoteJid,
-        {
-          text: "Maaf yaa, stiker dari video/GIF lagi dimatikan biar server Fuuka nggak kepanasan~ Kirim gambar aja yaa (｡•́︿•̀｡)"
-        },
-        { quoted: message }
       );
       return;
     }
@@ -113,7 +137,9 @@ module.exports = {
           }
         );
 
-        return convertImageToSticker(mediaBuffer);
+          return mediaSource.type === "video"
+            ? convertVideoToSticker(mediaBuffer)
+            : convertImageToSticker(mediaBuffer);
       });
 
       if (!stickerBuffer) {

@@ -27,7 +27,7 @@ const commandMenuItems = [
   {
     name: "stiker",
     usage: (prefix) => `${prefix}stiker`,
-    description: "Buat stiker dari gambar."
+    description: "Buat stiker dari gambar atau video tanpa audio."
   },
   {
     name: "stikervideo",
