@@ -63,7 +63,7 @@ async function convertVideoToSticker(videoBuffer) {
       "-i", videoPath,
       "-t", String(settings.stickerMaxDurationSec),
       "-an",
-      "-vf", "fps=60,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
+      "-vf", "fps=30,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
       "-c:v", "libwebp",
       "-lossless", "0",
       "-compression_level", "3",
