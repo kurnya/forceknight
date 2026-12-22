@@ -5,12 +5,14 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { randomUUID } = require("crypto");
-const { execFileSync } = require("child_process");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
 const ffmpegPath = require("ffmpeg-static");
 
 const settings = require("../config/settings");
 const { getMediaSourceMessage } = require("../utils/messageParser");
 const { runMediaJob, takeUserMediaSlot } = require("../utils/mediaQueue");
+const execFileAsync = promisify(execFile);
 
 const viewOncePrivacyReplies = [
   "E-ehh, Fuuka nggak boleh bikin stiker dari media sekali lihat yaa... itu rahasia member, harus dijaga baik-baik~ (｡•́︿•̀｡)",
@@ -54,21 +56,25 @@ async function convertVideoToSticker(videoBuffer) {
   try {
     await fs.writeFile(videoPath, videoBuffer);
 
-    execFileSync(ffmpegPath, [
+    await execFileAsync(ffmpegPath, [
       "-y",
       "-hide_banner",
       "-loglevel", "error",
       "-i", videoPath,
       "-t", String(settings.stickerMaxDurationSec),
       "-an",
-      "-vf", "fps=15,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
+      "-vf", "fps=10,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
       "-c:v", "libwebp",
       "-lossless", "0",
       "-compression_level", "6",
       "-q:v", "70",
       "-loop", "0",
       stickerPath
-    ], { timeout: 60_000, stdio: "pipe" });
+    ], {
+      timeout: 60_000,
+      windowsHide: true,
+      maxBuffer: 1024 * 1024
+    });
 
     return await fs.readFile(stickerPath);
   } finally {

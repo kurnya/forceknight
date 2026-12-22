@@ -2,7 +2,8 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { randomUUID } = require("crypto");
-const { execFileSync } = require("child_process");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
 const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 const P = require("pino");
 const ffmpegPath = require("ffmpeg-static");
@@ -11,6 +12,7 @@ const ffprobePath = require("ffprobe-static").path;
 const settings = require("../config/settings");
 const { getMediaSourceMessage } = require("../utils/messageParser");
 const { runMediaJob, takeUserMediaSlot } = require("../utils/mediaQueue");
+const execFileAsync = promisify(execFile);
 
 // wa-sound-sticker memanggil "ffmpeg" dan "ffprobe" dari PATH. Tambahkan
 // binary portable dari npm agar server tidak perlu instalasi sistem terpisah.
@@ -33,7 +35,7 @@ async function withTempVideo(videoBuffer, callback) {
     // pecahan sample. Jika langsung diubah ke Opus, player WhatsApp dapat
     // menampilkan stiker tetapi menolak memutar audionya. Normalisasi ini
     // menggeser audio ke PTS 0 dan menyamakan formatnya sebelum transcoding.
-    execFileSync(ffmpegPath, [
+    await execFileAsync(ffmpegPath, [
       "-y",
       "-hide_banner",
       "-loglevel", "error",
@@ -48,7 +50,11 @@ async function withTempVideo(videoBuffer, callback) {
       "-b:a", "96k",
       "-avoid_negative_ts", "make_zero",
       normalizedVideoPath
-    ], { timeout: 60_000, stdio: "pipe" });
+    ], {
+      timeout: 60_000,
+      windowsHide: true,
+      maxBuffer: 1024 * 1024
+    });
 
     return await callback(normalizedVideoPath);
   } finally {
