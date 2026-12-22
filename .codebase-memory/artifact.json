@@ -1,11 +1,12 @@
 {
     "schema_version": 2,
-    "commit": "214d961a9f830500b74ea24db6cbe1cfbdf912e4",
-    "indexed_at": "2026-12-22T07:55:45Z",
+    "commit": "d153b9fe31d4afa236d805c5a3d3bd2a5d416a36",
+    "indexed_at": "2026-12-22T07:59:33Z",
     "project": "D-01Projek-DEV-ForceknightBot",
     "nodes": 530,
-    "edges": 1146,
-    "original_size": 4587520,
-    "compressed_size": 736723,
-    "compression_level": 3
+    "edges": 1174,
+    "original_size": 4456448,
+    "compressed_size": 704423,
+    "compression_level": 3,
+    "reconcile_basis": "git-clean-head"
 }
