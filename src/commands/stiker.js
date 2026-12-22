@@ -5,14 +5,10 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { randomUUID } = require("crypto");
-const { execFile } = require("child_process");
-const { promisify } = require("util");
-const ffmpegPath = require("ffmpeg-static");
 
 const settings = require("../config/settings");
 const { getMediaSourceMessage } = require("../utils/messageParser");
 const { runMediaJob, takeUserMediaSlot } = require("../utils/mediaQueue");
-const execFileAsync = promisify(execFile);
 
 const viewOncePrivacyReplies = [
   "E-ehh, Fuuka nggak boleh bikin stiker dari media sekali lihat yaa... itu rahasia member, harus dijaga baik-baik~ (｡•́︿•̀｡)",
@@ -48,40 +44,25 @@ async function convertImageToSticker(imageBuffer) {
     .toBuffer();
 }
 
-async function convertVideoToSticker(videoBuffer) {
+async function sendSilentVideoSticker({ sock, message, videoBuffer }) {
+  const { sendSoundSticker } = await import("wa-sound-sticker");
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "fuuka-sticker-"));
-  const videoPath = path.join(tempDir, `${randomUUID()}-input`);
-  const stickerPath = path.join(tempDir, `${randomUUID()}.webp`);
+  const videoPath = path.join(tempDir, `${randomUUID()}.mp4`);
 
   try {
     await fs.writeFile(videoPath, videoBuffer);
 
-    await execFileAsync(ffmpegPath, [
-      "-y",
-      "-hide_banner",
-      "-loglevel", "error",
-      "-fflags", "+genpts",
-      "-i", videoPath,
-      "-map", "0:v:0",
-      "-t", String(settings.stickerMaxDurationSec),
-      "-an",
-      "-vf", "fps=30,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
-      "-fps_mode", "cfr",
-      "-avoid_negative_ts", "make_zero",
-      "-map_metadata", "-1",
-      "-c:v", "libwebp",
-      "-lossless", "0",
-      "-compression_level", "3",
-      "-q:v", "60",
-      "-loop", "0",
-      stickerPath
-    ], {
-      timeout: 60_000,
-      windowsHide: true,
-      maxBuffer: 1024 * 1024
-    });
-
-    return await fs.readFile(stickerPath);
+    return await sendSoundSticker(
+      sock,
+      message.key.remoteJid,
+      {
+        filePath: videoPath,
+        useVideoAudio: false,
+        maxDurationSec: settings.stickerMaxDurationSec,
+        fit: "contain",
+        emojis: ["✨"]
+      }
+    );
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
   }
@@ -156,9 +137,12 @@ module.exports = {
           }
         );
 
-          return mediaSource.type === "video"
-            ? convertVideoToSticker(mediaBuffer)
-            : convertImageToSticker(mediaBuffer);
+          if (mediaSource.type === "video") {
+            await sendSilentVideoSticker({ sock, message, videoBuffer: mediaBuffer });
+            return null;
+          }
+
+          return convertImageToSticker(mediaBuffer);
       });
 
       if (!stickerBuffer) {
