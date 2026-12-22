@@ -4,3 +4,4 @@ auth
 youtube-cookies.json
 logs
 src/data/cache/
+.codebase-memory/
