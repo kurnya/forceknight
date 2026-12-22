@@ -63,11 +63,11 @@ async function convertVideoToSticker(videoBuffer) {
       "-i", videoPath,
       "-t", String(settings.stickerMaxDurationSec),
       "-an",
-      "-vf", "fps=10,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
+      "-vf", "fps=6,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
       "-c:v", "libwebp",
       "-lossless", "0",
-      "-compression_level", "6",
-      "-q:v", "70",
+      "-compression_level", "3",
+      "-q:v", "60",
       "-loop", "0",
       stickerPath
     ], {
@@ -129,6 +129,14 @@ module.exports = {
         { quoted: message }
       );
       return;
+    }
+
+    if (mediaSource.type === "video") {
+      await sock.sendMessage(
+        message.key.remoteJid,
+        { text: "Sedang membuat stiker gerak tanpa audio yaa~ tunggu sebentar (๑•̀ㅂ•́)و" },
+        { quoted: message }
+      ).catch(() => {});
     }
 
     try {
